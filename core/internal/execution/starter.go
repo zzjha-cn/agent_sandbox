@@ -44,6 +44,9 @@ func (s AgentStarter) Start(ctx context.Context, t task.Task, o Request) error {
 			return fmt.Errorf("Codex does not expose the memories feature; upgrade the task image before using sbx memory modes")
 		}
 	}
+	if _, err := CollectMemoryCapture(ctx, o, ""); err != nil && s.Logf != nil {
+		s.Logf("warning: project memory capture: %v", err)
+	}
 	memory, err := prepareMemoryContext(ctx, o, hasSession && !taskAgentExited(t))
 	if err != nil {
 		return fmt.Errorf("project memory: %w", err)

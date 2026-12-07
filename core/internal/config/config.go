@@ -102,7 +102,8 @@ type MemoryExtraction struct {
 
 // ProjectMemory is trusted host configuration; repositories cannot select a knowledge store.
 type ProjectMemory struct {
-	Recall   bool              `toml:"recall"` // opt-in runtime read-only MCP recall
+	Capture  bool              `toml:"capture"` // current Codex session can contribute personal project memory
+	Recall   bool              `toml:"recall"`  // opt-in runtime read-only MCP recall
 	Extract  MemoryExtraction  `toml:"extract"`
 	Mode     string            `toml:"mode"`
 	Project  string            `toml:"project"`
@@ -238,6 +239,9 @@ func (c Config) Validate() error {
 	case "", "native", "managed", "off":
 	default:
 		return fieldf("memory.mode", "memory.mode must be native, managed or off")
+	}
+	if c.Memory.Capture && (c.Memory.Mode != "managed" || e.Auto) {
+		return fieldf("memory.capture", "memory.capture requires managed memory and cannot be combined with memory.extract.auto")
 	}
 	if c.Memory.Mode != "managed" && (c.Memory.Recall || c.Memory.Project != "" || c.Memory.Snapshot != "" || len(c.Memory.Paths) > 0 || len(c.Memory.Tags) > 0 || c.Memory.Query != "" || len(c.Memory.Facts) > 0 || len(c.Memory.Watch) > 0) {
 		return fieldf("memory", "memory.recall/project/snapshot/paths/tags/query/facts/watch require mode = managed")

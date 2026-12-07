@@ -11,7 +11,7 @@ func (a *App) addMemoryRetrievalCommands(root *cobra.Command) {
 	var project, repo string
 	var watch []string
 	q := projectmemory.Selection{}
-	search := &cobra.Command{Use: "search", Short: "Explain approved memory relevance and applicability without pinning a snapshot (JSON)", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+	search := &cobra.Command{Use: "search", Short: "Explain memory relevance and applicability without pinning a snapshot (JSON)", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		s, e := a.memoryStore(false)
 		if e != nil {
 			return e
@@ -34,6 +34,7 @@ func (a *App) addMemoryRetrievalCommands(root *cobra.Command) {
 		return json.NewEncoder(a.Out).Encode(v)
 	}}
 	search.Flags().StringVar(&project, "project", "", "registered authorized project")
+	search.Flags().BoolVar(&q.Automatic, "automatic", false, "include automatically captured experience")
 	search.Flags().StringVar(&q.Query, "query", "", "lexical query (max 2048 bytes / 64 terms); empty explains applicability")
 	search.Flags().StringSliceVar(&q.Paths, "paths", nil, "relative affected paths")
 	search.Flags().StringSliceVar(&q.Tags, "tags", nil, "matching tags")

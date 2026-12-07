@@ -30,6 +30,9 @@ func validateMemory(req Request) error {
 
 func validateMemoryContext(ctx context.Context, req Request) error {
 	mode := EffectiveMemoryMode(req)
+	if req.Config.Memory.Capture && !allowMemoryCapture(req) {
+		return errors.New("memory.capture requires personal managed memory without memory.extract.auto")
+	}
 	if req.Config.Memory.Extract.Auto && req.OrganizationPolicyDigest != "" {
 		return errors.New("automatic memory extraction requires personal review; organization mutation is not yet supported")
 	}
@@ -71,6 +74,9 @@ func selectMemoryContext(ctx context.Context, req Request, store projectmemory.S
 		}
 		v, e := store.Pinned(id, req.Config.Memory.Snapshot)
 		if e == nil {
+			if v.Selection.Automatic && !q.Automatic {
+				return v, errors.New("automatic memory snapshot requires personal memory.capture")
+			}
 			e = store.Queries().ValidateSnapshotFacts(ctx, v, q.Facts)
 		}
 		return v, e
@@ -81,17 +87,18 @@ func selectMemoryContext(ctx context.Context, req Request, store projectmemory.S
 func memorySelection(req Request) (projectmemory.Selection, error) {
 	observation, err := (projectmemory.FileObservationProvider{Root: req.Task.Worktree(), Watch: req.Config.Memory.Watch, Facts: req.Config.Memory.Facts}).Observe(context.Background())
 	facts := observation.Values
-	return projectmemory.Selection{Paths: req.Config.Memory.Paths, Tags: req.Config.Memory.Tags, Query: req.Config.Memory.Query, Facts: facts}, err
+	return projectmemory.Selection{Paths: req.Config.Memory.Paths, Tags: req.Config.Memory.Tags, Query: req.Config.Memory.Query, Facts: facts, Automatic: allowMemoryCapture(req)}, err
 }
 
 type MemorySession struct {
-	RecallID string                  `json:"recall_id,omitempty"`
-	Pinned   string                  `json:"pinned,omitempty"`
-	Schema   string                  `json:"schema_version"`
-	TaskKey  string                  `json:"task_key"`
-	Provider string                  `json:"provider"`
-	Mode     string                  `json:"mode"`
-	Snapshot *projectmemory.Snapshot `json:"snapshot,omitempty"`
+	CaptureAttempt string                  `json:"capture_attempt_id,omitempty"`
+	RecallID       string                  `json:"recall_id,omitempty"`
+	Pinned         string                  `json:"pinned,omitempty"`
+	Schema         string                  `json:"schema_version"`
+	TaskKey        string                  `json:"task_key"`
+	Provider       string                  `json:"provider"`
+	Mode           string                  `json:"mode"`
+	Snapshot       *projectmemory.Snapshot `json:"snapshot,omitempty"`
 }
 
 func MemoryTaskDir(home, key string) string {
@@ -106,6 +113,9 @@ func ReadMemorySession(home, key string) (MemorySession, error) {
 	e = json.Unmarshal(b, &v)
 	if e == nil && (v.Schema != "sbx.memory-session/v1" || v.TaskKey != key || (v.Mode != "native" && v.Mode != "managed" && v.Mode != "off") || v.Mode == "managed" && v.Snapshot == nil || v.Mode != "managed" && v.Snapshot != nil) {
 		e = errors.New("invalid memory session")
+	}
+	if e == nil && v.CaptureAttempt != "" && (!projectmemory.ValidID(v.CaptureAttempt) || v.Mode != "managed" || v.Provider != "codex") {
+		e = errors.New("invalid memory capture binding")
 	}
 	return v, e
 }
@@ -141,7 +151,8 @@ func prepareMemoryContext(ctx context.Context, req Request, active bool) (Memory
 	store := projectmemory.Store{Home: t.Home}
 	if resume {
 		if known {
-			if prior.Mode != mode || prior.Provider != v.Provider || prior.Pinned != v.Pinned || (prior.RecallID != "") != req.Config.Memory.Recall {
+			if prior.Mode != mode || prior.Provider != v.Provider || prior.Pinned != v.Pinned || (prior.RecallID != "") != req.Config.Memory.Recall ||
+				prior.Snapshot != nil && prior.Snapshot.Selection.Automatic && !allowMemoryCapture(req) {
 				return v, errors.New("memory mode/provider changed; use --fresh or a new task")
 			}
 			v = prior
@@ -200,6 +211,12 @@ func prepareMemoryContext(ctx context.Context, req Request, active bool) (Memory
 			return v, fmt.Errorf("memory recalls: %w", err)
 		}
 	}
+	if !active {
+		v.CaptureAttempt = ""
+		if allowMemoryCapture(req) && v.Provider == "codex" {
+			v.CaptureAttempt = req.MemoryAttemptID
+		}
+	}
 	if e = os.MkdirAll(dir, 0700); e != nil {
 		return v, e
 	}
@@ -228,6 +245,9 @@ func prepareMemoryContext(ctx context.Context, req Request, active bool) (Memory
 		context = v.Snapshot.Context + "\nEnd of project memory references.\n\n"
 	}
 	if !active {
+		if v.CaptureAttempt != "" {
+			context = memoryCapturePrompt(v.CaptureAttempt) + "\n" + context
+		}
 		if e = fsutil.AtomicWrite(filepath.Join(t.GenDir(), "memory-context.md"), []byte(context), 0600); e != nil {
 			return v, e
 		}

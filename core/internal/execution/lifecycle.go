@@ -37,6 +37,9 @@ func (s *Service) Run(ctx context.Context, req Request) (Result, error) {
 	// ownership or prevent task stop/clean/recovery after business finalization.
 	defer func() {
 		if postprocess {
+			if req.Mode == Headless && !req.Detach && result.Next != Attach && result.Next != Detached {
+				_, _ = CollectMemoryCapture(context.WithoutCancel(ctx), req, result.AttemptID)
+			}
 			autoExtract(ctx, req, result, s.extractionModel)
 		}
 	}()

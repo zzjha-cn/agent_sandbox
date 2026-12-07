@@ -64,3 +64,5 @@ env = { POSTGRES_PASSWORD = "dev" }
 `sbx run --spec` / `sbx task run --spec` 是另一套显式 TaskSpec 执行入口，不把它的 Source / Grant 字段写入 sandbox.toml。需要协议输入时只读取当前 `sbx schema` 提供的名称。
 
 M6 可通过可信全局/工作区 `[memory] recall = true` 启用运行时 `memory_search`。要求 managed、dedicated proxy、固定兼容版本和同步 headless；组织运行暂拒绝。agent 只传 key/query，项目、事实和范围由宿主固定。新会话/恢复沿用独立召回账本和累计预算，撤销已召回条目会阻止恢复。检查 `sbx memory status <task> --recalls`，具体限制和状态以当前 `docs/project-memory.md` 第 13 节及 `sbx schema memory-recalls` 为准；Claude 真实模型验收保持未完成。
+
+M7 `sbx memory draft` 将显式来源与聊天中整理的计划输出为 rule/skill 草稿；`draft show/relations` 检查来源变化，`draft review` 单独绑定产物和验证声明。草稿目录不自动生效或发布。`memory findings list/review` 处理反馈、到期、来源等复核线索，acknowledged 不恢复失效材料。准备 sbx-configure 改进时先输出到 docs/memory-drafts，再按明确授权独立安装/发布；当前契约由 memory-draft-request 等 schema 和 docs/project-memory.md 第 14–15 节维护。

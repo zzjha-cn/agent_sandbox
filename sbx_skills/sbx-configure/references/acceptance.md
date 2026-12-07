@@ -1,3 +1,7 @@
+## M7 与领域管理开发绑定（2026-11-20）
+
+本批知识修订 9 对应本地 `memory-m7-dev`，source_dirty=true，属于开发工作树绑定。新增管理用例/复核事项、来源与观察适配器、rule/skill 草稿及版本审核；CLI schema/help 按本次二进制核对。完整行为及限制记录在 docs/project-memory-m7-acceptance.md。既有 skill 接入流程保持，示例草稿不自动安装或发布，独立人工审核按实际确认单独记录。
+
 ## M6 运行中召回开发绑定（2026-11-20）
 
 当前开发二进制 `memory-m6-dev`，知识修订 8，绑定本地已审核工作树（source_dirty=true），不是正式发布。新增宿主 memory.recall、独立 RecallLedger、注册式 MCP memory_search、memory status --recalls 与 memory-recalls schema。Codex 真实容器新会话/恢复、撤销/fresh 和无需补查场景已验收；Claude 按用户要求禁用，仅做受控测试，不声称真实验收完成。细节及证据见 docs/project-memory-m6-acceptance.md；配置场景以 references/config-rules.md 和当前二进制为准。

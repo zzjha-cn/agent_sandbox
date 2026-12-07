@@ -9,7 +9,7 @@
 | 模式 | 启动行为 | 适用场景 |
 |---|---|---|
 | native | Codex 显式启用原生记忆生成和使用；Claude 沿用原生机制及现有宿主同步 | 个人日常开发 |
-| managed | 关闭原生自动记忆；注入 sbx 已审核的项目记忆快照 | 多 provider 复用、可追溯执行 |
+| managed | 关闭原生自动记忆；注入 sbx 项目记忆快照。默认只选已审核条目，个人项目可开启自动沉淀 | 多 provider 复用、可追溯执行 |
 | off | 关闭原生自动记忆，不注入项目记忆 | 临时、敏感或不应积累经验的任务 |
 
 个人配置未指定模式时默认为 native。安装组织策略的受管执行默认 off，拒绝 native；可以通过可信宿主配置选择 managed。这里的 managed 记忆模式与组织受管模式是两个不同概念。个人审核身份为本地操作者声明；组织模式的修改与导出需要管理员配置宿主 UID 和项目授权，身份来自系统进程而非 --reviewer。配置见第 10 节。
@@ -559,3 +559,30 @@ sbx memory draft review <draft-id> --project my-project \
 来源撤销、替代、到期或证据消失后，show / relations 动态提示 source_invalid；已批准记录与文件原文保留，不静默重写，不伪称撤回已经读过的内容。没有图数据库，也没有后台自动修改已发布文件。每条记录最多 256 KiB、16 个输出位置和 64 条评审；关联列表最多 128 个记录与 4 MiB，超限显式失败。来源/草稿/审核历史默认留在宿主 project-memory，需由数据保留政策管理；清理 task 不清理它们。
 
 具体示例及验证边界见 [M7 验收记录](project-memory-m7-acceptance.md)。
+
+## 16. 从当前 Codex 自动记录项目经验
+
+个人项目可以在宿主全局或工作区配置开启自动沉淀。沿用已绑定的项目，或通过 `project` 指定已注册的项目。
+
+```toml
+[memory]
+mode = "managed"
+project = "my-project"
+capture = true
+```
+
+当前 Codex 复用会话和登录态，在有可复用观察时提交短记录。同步 headless 收尾、从交互终端返回、启动同一任务前和 Git 任务清理都会尝试收集；重新附着不改变原启动快照。缺少记录、格式有误或存储失败与业务结果独立。首次开启或关闭后，若原会话的记忆选择条件不同，按提示使用 `--fresh` 或新任务。
+
+宿主记录来源任务、attempt、交接摘要及当时的验证状态。Agent 的观察与验证描述属于报告，后续任务应按当前证据核对。自动记录每次启动最多 5 条，同类下已有相同标题或正文的历史会抑制重复写入，包括已纠正、已停用的版本。自动经验的状态为 `automatic`，个人任务启用 `capture` 后可进入新快照与已配置的运行中召回。团队共享与 rule／skill 草稿仍使用已人工批准的来源。
+
+```sh
+sbx memory list --project my-project
+sbx memory search --project my-project --automatic --query 'prep watch'
+sbx memory show <entry-id> --project my-project
+sbx memory edit <entry-id> --project my-project --content '适用范围与经过核实的观察'
+sbx memory forget <entry-id> --project my-project
+```
+
+`edit` 可用 `--title` 和 `--paths` 修正标题或范围，原报告保留在历史。编辑或停用会使引用旧版本的启动和召回快照无法直接恢复。需要将自动经验提升为可共享知识时，用现有 `memory approve` 显式批准。关闭 `capture` 即停止自动记录和选用，项目历史仍可查看。
+
+当前自动记录适用于个人 Codex。已有 API 提取可用于显式补提取；`memory.capture` 与 `memory.extract.auto` 二选一。新增字段的记录需用支持本功能的 binary 读取，旧版本可能拒绝该项目历史。

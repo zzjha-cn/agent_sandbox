@@ -114,10 +114,11 @@ func DecodeInput(r io.Reader) (Input, error) {
 }
 
 type Entry struct {
-	Provenance     *Provenance     `json:"provenance,omitempty"`
-	Import         *ImportOrigin   `json:"import_origin,omitempty"`
-	ReviewIdentity *ReviewIdentity `json:"review_identity,omitempty"`
-	ReviewDue      *time.Time      `json:"review_due,omitempty"`
+	Automatic      *AutomaticSource `json:"automatic_source,omitempty"`
+	Provenance     *Provenance      `json:"provenance,omitempty"`
+	Import         *ImportOrigin    `json:"import_origin,omitempty"`
+	ReviewIdentity *ReviewIdentity  `json:"review_identity,omitempty"`
+	ReviewDue      *time.Time       `json:"review_due,omitempty"`
 	Input
 	ID         string     `json:"id"`
 	Revision   int        `json:"revision"`
@@ -260,8 +261,11 @@ func (s Store) Load(id string) (Project, error) {
 		if e = v.Input.Validate(); e != nil {
 			return p, e
 		}
+		if v.Automatic != nil && (v.Automatic.Validate() != nil || v.Provenance != nil || v.Import != nil) || v.Status == AutomaticActive && v.Automatic == nil {
+			return p, errors.New("invalid automatic memory source")
+		}
 		switch v.Status {
-		case "candidate", "approved", "rejected", "archived", "superseded":
+		case "candidate", "approved", "rejected", "archived", "superseded", AutomaticActive:
 		default:
 			return p, errors.New("invalid memory state")
 		}
@@ -356,12 +360,13 @@ func (s Store) ReviewAt(project, id, digest, status, reviewer, reason string, se
 }
 
 type Selection struct {
-	Paths []string          `json:"paths,omitempty"`
-	Tags  []string          `json:"tags,omitempty"`
-	Query string            `json:"query,omitempty"`
-	Facts map[string]string `json:"facts,omitempty"`
-	Limit int               `json:"limit,omitempty"`
-	Bytes int               `json:"max_bytes,omitempty"`
+	Automatic bool              `json:"automatic,omitempty"`
+	Paths     []string          `json:"paths,omitempty"`
+	Tags      []string          `json:"tags,omitempty"`
+	Query     string            `json:"query,omitempty"`
+	Facts     map[string]string `json:"facts,omitempty"`
+	Limit     int               `json:"limit,omitempty"`
+	Bytes     int               `json:"max_bytes,omitempty"`
 }
 
 func (q Selection) Validate() error {

@@ -151,7 +151,7 @@ func Schema(name string) (JSONSchema, error) {
 		}
 		switch name {
 		case "memory-entry":
-			prop(s, "status")["enum"] = []string{"candidate", "approved", "rejected", "archived", "superseded"}
+			prop(s, "status")["enum"] = []string{"candidate", "approved", "rejected", "archived", "superseded", projectmemory.AutomaticActive}
 		case "memory-project":
 			prop(s, "schema_version")["const"] = projectmemory.Schema
 		case "memory-context":

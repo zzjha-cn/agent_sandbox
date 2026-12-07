@@ -664,3 +664,9 @@ D1/D3/D4 本批收敛：QueryContext/Query/QueryBudget/ObservedFacts 定义固�
 M7 通过 CurationService / DraftGenerator / DraftLedger / DraftWriter 组合，支持两种草稿、精确来源冻结、文件保护、幂等写入恢复、摘要审核和来源—产物反查。默认生成器仅消费聊天中显式准备的计划，不追加模型调用；授权材料外发需由未来具体模型适配器负责。所有依赖端口仍可由未来独立 cmd 组合，未引入新可执行程序、服务、向量缓存或图库。
 
 生产知识的批准、草稿审核和安装/发布保持独立。受控测试的 reviewer/validation 明确标作夹具声明，不冒充真实用户审核。来源撤销后动态提示复核，原文件与审核历史不改写；详见 [使用流程](project-memory.md#15-从经验生成-rule--skill-草稿m7) 和 [验收记录](project-memory-m7-acceptance.md)。
+
+### 16.14 个人项目的自动沉淀
+
+执行层提供当前 Codex 的提交入口，从宿主执行记录绑定项目、任务和 attempt，并在收尾时尝试收集。生成由当前 Agent 完成，收集和写入的成败独立于任务结果。任务交接中的验证状态与 Agent 报告的观察分开记录。
+
+记忆领域在同一事务内执行历史去重和写入。个人项目可以显式允许 `automatic` 状态参与检索。修订与停用触发现有的快照复核，同类历史的相同标题或正文抑制重建。组织运行、共享和草稿提炼沿用人工批准边界。用户通过已有的 `sbx memory` 查看与维护，配置和命令见[使用手册](project-memory.md#16-从当前-codex-自动记录项目经验)。

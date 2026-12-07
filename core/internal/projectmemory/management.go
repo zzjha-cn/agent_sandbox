@@ -77,8 +77,8 @@ func (s *ManagementService) Review(ctx context.Context, project, id, digest, sta
 		}
 		switch status {
 		case "approved", "rejected":
-			if current.Status != "candidate" {
-				return errors.New("only candidates may be approved or rejected")
+			if current.Status != "candidate" && !(status == "approved" && current.Status == AutomaticActive && s.actor == nil) {
+				return errors.New("review requires a candidate or explicit promotion of personal automatic memory")
 			}
 		case "renewed":
 			if current.Status != "approved" || due == nil {
@@ -86,8 +86,8 @@ func (s *ManagementService) Review(ctx context.Context, project, id, digest, sta
 			}
 			status = "approved"
 		case "archived":
-			if current.Status != "approved" {
-				return errors.New("only approved entries may be archived")
+			if current.Status != "approved" && (current.Status != AutomaticActive || s.actor != nil) {
+				return errors.New("only approved entries or personal automatic memory may be archived")
 			}
 		default:
 			return errors.New("invalid review transition")

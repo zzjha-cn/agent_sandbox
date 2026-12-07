@@ -63,7 +63,9 @@ func (a *App) attach(t task.Task) error {
 	if agentExited(t) {
 		fmt.Fprintf(a.Out, "note: claude has exited and the session is now a plain shell. Bring it back with sbx run %s (resumes this task's last conversation by default).\n", t.Name)
 	}
-	return a.Docker.ExecInteractive(t.Container(), docker.ExecOpts{User: "agent"}, "tmux", "attach", "-t", agent.Session)
+	err := a.Docker.ExecInteractive(t.Container(), docker.ExecOpts{User: "agent"}, "tmux", "attach", "-t", agent.Session)
+	a.collectTaskMemory(t)
+	return err
 }
 
 func (a *App) shellCmd() *cobra.Command {
@@ -296,6 +298,7 @@ func (a *App) done(t task.Task, force, dropping bool) error {
 	if err := a.Docker.Rm(t.Container()); err != nil && !docker.IsNotFound(err) {
 		return err
 	}
+	a.collectTaskMemory(t)
 	if err := a.egress(t).DetachTask(taskID, t.Network()); err != nil {
 		return err
 	}

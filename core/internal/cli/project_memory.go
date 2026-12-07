@@ -111,6 +111,7 @@ func (a *App) addProjectMemoryCommands(root *cobra.Command) {
 	_ = snapshot.MarkFlagRequired("project")
 	root.AddCommand(snapshot)
 	a.addMemoryRetrievalCommands(root)
+	a.addAutomaticMemoryCommands(root)
 	var addProject, file string
 	add := &cobra.Command{Use: "add", Short: "Submit a manual experience candidate (never automatically approved)", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		s, e := a.memoryStore(true)

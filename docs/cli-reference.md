@@ -596,10 +596,12 @@ Available Commands:
   candidates  Read project memory entries as JSON
   check       Validate authoritative history and derive current views without a separate index (JSON)
   draft       Create and review source-bound rule/skill drafts; never installs or publishes
+  edit        Correct an automatically captured project memory
   export      Print a portable bundle of explicitly selected approved experience (JSON)
   extract     Freeze safe task material and call a tool-free model to propose candidates (may incur API charges)
   feedback    Record or inspect explicit operator feedback; never changes approval
   findings    Inspect or acknowledge review issues without changing approval
+  forget      Stop using an automatically captured project memory
   handoff     Rebuild a task handoff from durable facts without running the task (JSON)
   import      Map a portable bundle to a local project as unapproved candidates
   inspect     Report duplicate/conflict hints, review expiry and storage usage (JSON)
@@ -613,7 +615,7 @@ Available Commands:
   reject      Record an explicit review bound to the displayed entry digest
   renew       Record an explicit review bound to the displayed entry digest
   retry       Retry extraction using frozen material; may incur another API charge
-  search      Explain approved memory relevance and applicability without pinning a snapshot (JSON)
+  search      Explain memory relevance and applicability without pinning a snapshot (JSON)
   show        Read project memory entries as JSON
   snapshot    Freeze approved project knowledge and print a reusable snapshot (JSON)
   stats       Print project memory occupancy and current status counts (JSON)
@@ -838,6 +840,25 @@ Global Flags:
   -v, --verbose   print every docker and git command sbx runs
 ```
 
+## sbx memory edit
+
+```text
+Correct an automatically captured project memory
+
+Usage:
+  sbx memory edit <entry> [flags]
+
+Flags:
+      --content string   corrected memory text, including any limits
+  -h, --help             help for edit
+      --paths strings    replace relative path patterns; use an empty value for project-wide memory
+      --project string   registered project
+      --title string     replacement title
+
+Global Flags:
+  -v, --verbose   print every docker and git command sbx runs
+```
+
 ## sbx memory export
 
 ```text
@@ -987,6 +1008,22 @@ Flags:
       --reason string          explicit finding review explanation
       --reviewer string        personal declaration; managed identity comes from host UID (default "operator")
       --sequence uint          expected project sequence; required in organization mode
+
+Global Flags:
+  -v, --verbose   print every docker and git command sbx runs
+```
+
+## sbx memory forget
+
+```text
+Stop using an automatically captured project memory
+
+Usage:
+  sbx memory forget <entry> [flags]
+
+Flags:
+  -h, --help             help for forget
+      --project string   registered project
 
 Global Flags:
   -v, --verbose   print every docker and git command sbx runs
@@ -1266,12 +1303,13 @@ Global Flags:
 ## sbx memory search
 
 ```text
-Explain approved memory relevance and applicability without pinning a snapshot (JSON)
+Explain memory relevance and applicability without pinning a snapshot (JSON)
 
 Usage:
   sbx memory search [flags]
 
 Flags:
+      --automatic              include automatically captured experience
       --facts stringToString   operator-observed equality facts, key=value; never credentials (default [])
   -h, --help                   help for search
       --limit int              entry budget, 1-20 (zero uses 20)
